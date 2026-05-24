@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAMR Pre-Screening Tool — Sustento</title>
+  <style>
+    :root {
+      --green:        #2e7d52;
+      --green-light:  #e8f5ee;
+      --green-mid:    #b7dfc9;
+      --red:          #c0392b;
+      --red-light:    #fdecea;
+      --blue:         #1a5f8a;
+      --blue-light:   #e4f0f8;
+      --orange:       #c45f1a;
+      --orange-light: #fdf0e6;
+      --teal:         #00695c;
+      --teal-light:   #e0f2f1;
+      --purple:       #6b3fa0;
+      --purple-light: #f3eeff;
+      --indigo:       #3949ab;
+      --indigo-light: #e8eaf6;
+      --gray:         #4a4a4a;
+      --gray-light:   #f4f4f4;
+      --border:       #dde3e8;
+      --radius:       8px;
+      --shadow:       0 2px 8px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: var(--gray);
+      background: #f0f2f5;
+      line-height: 1.55;
+    }
+
+    /* ── BANNER ── */
+    .banner {
+      background: var(--green);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .banner h1 { font-size: 17px; font-weight: 700; }
+    .banner p  { font-size: 12px; opacity: .8; margin-top: 2px; }
+    .badge {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 20px;
+      padding: 4px 13px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* ── PAGE ── */
+    .page { max-width: 900px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    /* ── ADDRESS CARD ── */
+    .address-card {
+      background: white;
+      border: 2px solid var(--green);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: 0 3px 12px rgba(46,125,82,0.12);
+      margin-bottom: 22px;
+    }
+    .address-card h2 { font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+    .address-card p  { font-size: 13px; color: #666; margin-bottom: 14px; }
+
+    .input-row { display: flex; gap: 8px; }
+    #address-input {
+      flex: 1;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #333;
+      outline: none;
+      transition: border-color .15s;
+    }
+    #address-input:focus { border-color: var(--green); }
+    #run-btn {
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .15s;
+    }
+    #run-btn:disabled { opacity: .5; cursor: default; }
+
+    /* ── PROGRESS / STATUS ── */
+    .step-status { margin-top: 16px; display: none; }
+    .step-status.visible { display: block; }
+    .status-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 13px;
+    }
+    .status-step:last-child { border-bottom: none; }
+    .status-icon {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+    .icon-wait    { background: #e0e0e0; color: #999; }
+    .icon-loading { background: #fff3cd; color: #856404; animation: spin .8s linear infinite; }
+    .icon-done    { background: var(--green-light); color: var(--green); }
+    .icon-err     { background: var(--red-light); color: var(--red); }
+    .icon-skip    { background: var(--blue-light); color: var(--blue); }
+    @keyframes spin { 0%{ transform:rotate(0deg); } 100%{ transform:rotate(360deg); } }
+    .status-label { flex: 1; color: #444; }
+    .status-value { font-size: 12px; color: #888; font-family: monospace; }
+
+    /* ── RESULT PANEL ── */
+    #result-panel { display: none; }
+    #result-panel.visible { display: block; }
+
+    .result-card {
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      background: white;
+      border: 1px solid var(--border);
+    }
+    .result-card.dac-yes { border-top: 4px solid var(--green); }
+    .result-card.dac-no  { border-top: 4px solid var(--red); }
+    .result-card.dac-err { border-top: 4px solid var(--orange); }
+
+    .dac-verdict { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+    .verdict-circle {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900; flex-shrink: 0;
+    }
+    .dac-yes .verdict-circle { background: var(--green); color: white; }
+    .dac-no  .verdict-circle { background: var(--red);   color: white; }
+    .dac-err .verdict-circle { background: var(--orange); color: white; }
+    .verdict-text h3 { font-size: 16px; font-weight: 800; }
+    .dac-yes .verdict-text h3 { color: var(--green); }
+    .dac-no  .verdict-text h3 { color: var(--red); }
+    .dac-err .verdict-text h3 { color: var(--orange); }
+    .verdict-text p { font-size: 12px; color: #666; margin-top: 2px; }
+
+    /* ── SECTION DIVIDER LABEL ── */
+    .section-label {
+      font-size: 10px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .8px; color: var(--green); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--green-mid); }
+
+    /* ── PRIORITY GRID ── */
+    .priority-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .priority-grid .pi-span-full { grid-column: 1 / -1; }
+
+    /* Priority Item tile */
+    .pi {
+      background: #fafcfb;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pi .pi-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .5px; color: #888; margin-bottom: 5px;
+    }
+    .pi .pi-value {
+      font-size: 20px; font-weight: 800; color: #1a1a1a;
+      line-height: 1.15; word-break: break-word;
+    }
+    .pi.pi-span-full .pi-value { font-size: 15px; font-weight: 700; }
+    .pi .pi-sub  { font-size: 11px; color: #666; margin-top: 4px; }
+    .pi .pi-link {
+      font-size: 11px; font-weight: 600; color: var(--blue);
+      text-decoration: none; margin-top: 5px; display: inline-block;
+    }
+    .pi .pi-link:hover { text-decoration: underline; }
+    .pi .pi-src  { font-size: 10px; color: #ccc; margin-top: auto; padding-top: 6px; }
+
+    /* Priority tile accent colours */
+    .pi.accent-green  { border-color: var(--green);  background: var(--green-light); }
+    .pi.accent-green  .pi-label { color: var(--green); }
+    .pi.accent-green  .pi-value { color: var(--green); }
+    .pi.accent-red    { border-color: var(--red);    background: var(--red-light); }
+    .pi.accent-red    .pi-label { color: var(--red); }
+    .pi.accent-red    .pi-value { color: var(--red); }
+    .pi.accent-orange { border-color: var(--orange); background: var(--orange-light); }
+    .pi.accent-orange .pi-label { color: var(--orange); }
+    .pi.accent-blue   { border-color: var(--blue);   background: var(--blue-light); }
+    .pi.accent-blue   .pi-label { color: var(--blue); }
+    .pi.accent-teal   { border-color: var(--teal);   background: var(--teal-light); }
+    .pi.accent-teal   .pi-label { color: var(--teal); }
+    .pi.accent-indigo { border-color: var(--indigo); background: var(--indigo-light); }
+    .pi.accent-indigo .pi-label { color: var(--indigo); }
+
+    /* ── REFERENCE SECTION (collapsible) ── */
+    .ref-toggle {
+      margin-top: 20px;
+      border: none; box-shadow: none; background: transparent; padding: 0;
+    }
+    .ref-toggle summary {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .5px; color: #aaa; cursor: pointer; user-select: none;
+      list-style: none; display: flex; align-items: center; gap: 6px;
+      padding: 12px 0 0;
+      border-top: 1px dashed var(--border);
+    }
+    .ref-toggle summary::-webkit-details-marker { display: none; }
+    .ref-toggle summary::before { content: '▸'; font-size: 10px; }
+    .ref-toggle[open] summary::before { content: '▾'; }
+    .ref-toggle summary:hover { color: #777; }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .ref-item {
+      background: var(--gray-light); border-radius: 6px;
+      padding: 9px 11px; border: 1px solid var(--border);
+    }
+    .ref-item .ri-label { font-size: 10px; color: #aaa; font-weight: 600;
+                          text-transform: uppercase; letter-spacing: .4px; }
+    .ref-item .ri-value { font-size: 13px; font-weight: 600; color: #555; margin-top: 2px; }
+    .ref-item .ri-sub   { font-size: 11px; color: #888; margin-top: 1px; }
+    .ref-item .ri-src   { font-size: 10px; color: #ccc; margin-top: 2px; }
+
+    /* fallback / notice rows */
+    .fallback-row {
+      margin-top: 12px; padding: 10px 12px;
+      background: white; border-radius: 6px; border: 1px solid var(--border);
+      font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .fallback-row a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .fallback-row a:hover { text-decoration: underline; }
+
+    .outside-notice {
+      margin-top: 10px; padding: 8px 12px;
+      background: var(--blue-light); border: 1px solid var(--blue);
+      border-radius: 6px; font-size: 12px; color: var(--blue); display: none;
+    }
+    .outside-notice.visible { display: block; }
+
+    /* ── QUICK LINKS BAR ── */
+    .quick-links {
+      background: white; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .ql-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .4px; color: #888; white-space: nowrap; margin-right: 2px;
+    }
+    .ql-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      text-decoration: none; border: 1px solid; transition: opacity .15s; white-space: nowrap;
+    }
+    .ql-btn:hover { opacity: .75; }
+    .ql-assessor { background: #e4f0f8; color: var(--blue);   border-color: #a8ccdf; }
+    .ql-zimas    { background: var(--green-light); color: var(--green); border-color: var(--green-mid); }
+    .ql-retrofit { background: var(--purple-light); color: var(--purple); border-color: #c9b0e8; }
+    .ql-ebewe    { background: var(--indigo-light); color: var(--indigo); border-color: #b0bce8; }
+    .ql-atlas    { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+
+    /* ── HOW IT WORKS ── */
+    details.how-it-works {
+      background: white; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow);
+    }
+    details.how-it-works > summary {
+      font-size: 13px; font-weight: 700; color: var(--blue);
+      cursor: pointer; user-select: none; list-style: none;
+    }
+    details.how-it-works > summary::-webkit-details-marker { display: none; }
+    .api-steps { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .api-step  { display: flex; gap: 10px; font-size: 13px; align-items: flex-start; }
+    .api-num {
+      background: var(--blue); color: white; border-radius: 20px;
+      padding: 1px 8px; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .api-step a { color: var(--blue); }
+    code { font-size: 11px; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; }
+
+    /* ── FOOTER ── */
+    .foot { margin-top: 28px; font-size: 11px; color: #aaa; text-align: center; }
+
+    @media (max-width: 640px) {
+      .banner { flex-direction: column; align-items: flex-start; }
+      .priority-grid { grid-template-columns: repeat(2, 1fr); }
+      .priority-grid .pi-span-full { grid-column: 1 / -1; }
+    }
+    @media (max-width: 420px) {
+      .priority-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="banner">
+  <div>
+    <h1>CAMR Pre-Screening Tool</h1>
+    <p>Sustento Internal · DAC · Council District · Climate Zone · Property Data</p>
+  </div>
+  <div class="badge">v0.4 Beta</div>
+</div>
+
+<div class="page">
+
+  <!-- ADDRESS INPUT -->
+  <div class="address-card">
+    <h2>Property Address</h2>
+    <p>Enter a Los Angeles County property address to automatically check DAC status, Council District, Climate Zone, and property details.</p>
+    <div class="input-row">
+      <input id="address-input" type="text"
+        placeholder="e.g. 1234 W Olympic Blvd, Los Angeles, CA"
+        autocomplete="off" />
+      <button id="run-btn" onclick="runPreScreen()">Run Pre-Screen</button>
+    </div>
+
+    <div class="step-status" id="step-status">
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-geocode">1</div>
+        <div class="status-label">Geocoding address (Nominatim)</div>
+        <div class="status-value" id="v-geocode"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-tract">2</div>
+        <div class="status-label">Census Tract (TIGERweb)</div>
+        <div class="status-value" id="v-tract"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-ces">3</div>
+        <div class="status-label">CalEnviroScreen 4.0 — DAC check</div>
+        <div class="status-value" id="v-ces"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-district">4</div>
+        <div class="status-label">Council District (LA GeoHub)</div>
+        <div class="status-value" id="v-district"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-climate">5</div>
+        <div class="status-label">Climate Zone (CEC Title 24)</div>
+        <div class="status-value" id="v-climate"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-icon icon-wait" id="i-parcel">6</div>
+        <div class="status-label">Property Data (LA County Assessor)</div>
+        <div class="status-value" id="v-parcel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT PANEL -->
+  <div id="result-panel">
+
+    <div class="result-card" id="result-card">
+
+      <!-- DAC headline verdict -->
+      <div class="dac-verdict">
+        <div class="verdict-circle" id="verdict-circle">?</div>
+        <div class="verdict-text">
+          <h3 id="verdict-heading"></h3>
+          <p  id="verdict-sub"></p>
+        </div>
+      </div>
+
+      <!-- PRIORITY FIELDS -->
+      <div class="section-label">CAMR Pre-Application — Priority Fields</div>
+      <div class="priority-grid" id="grid-priority"></div>
+
+      <div class="fallback-row" id="fallback-row" style="display:none"></div>
+      <div class="outside-notice" id="outside-notice">
+        ℹ️ This address appears to be outside LA City limits — council district data is only available for incorporated City of LA parcels.
+      </div>
+
+      <!-- REFERENCE DATA (collapsible) -->
+      <details class="ref-toggle" id="ref-toggle">
+        <summary>Additional Reference Data</summary>
+        <div class="ref-grid" id="grid-ref"></div>
+      </details>
+
+    </div>
+
+    <!-- QUICK LINKS -->
+    <div class="quick-links">
+      <span class="ql-label">Open in →</span>
+      <a class="ql-btn ql-assessor" id="ql-assessor" href="https://assessor.lacounty.gov/" target="_blank">LA County Assessor</a>
+      <a class="ql-btn ql-zimas"    id="ql-zimas"    href="https://zimas.lacity.org/" target="_blank">ZIMAS</a>
+      <a class="ql-btn ql-retrofit" id="ql-retrofit" href="https://www.retrofit.la/" target="_blank">Retrofit.LA</a>
+      <a class="ql-btn ql-ebewe"    id="ql-ebewe"    href="https://ebewe.lacity.org/" target="_blank">EBEWE Search</a>
+      <a class="ql-btn ql-atlas"    id="ql-atlas"    href="https://dbs.lacity.gov/atlas" target="_blank">DBS Atlas</a>
+    </div>
+
+  </div><!-- /result-panel -->
+
+  <!-- HOW IT WORKS -->
+  <details class="how-it-works">
+    <summary>How it works — API chain</summary>
+    <div class="api-steps">
+      <div class="api-step"><span class="api-num">1</span>
+        <div><strong>Nominatim (OpenStreetMap)</strong> — geocodes address to lat/lng. Free, no key.</div>
+      </div>
+      <div class="api-step"><span class="api-num">2</span>
+        <div><strong>Census TIGERweb (ArcGIS REST)</strong> — spatial query for 2020 Census Tract GEOID (6-digit tract code). Free, no key.</div>
+      </div>
+      <div class="api-step"><span class="api-num">3</span>
+        <div><strong>CalEnviroScreen 4.0 (OEHHA/ArcGIS)</strong> — CES score &amp; percentile. DAC = top 25% (SB 535, ≥ 75th pctl). Free, no key.</div>
+      </div>
+      <div class="api-step"><span class="api-num">4</span>
+        <div><strong>LA GeoHub — Council Districts (2021)</strong> — district number + council member. City of LA only; soft-fails for other jurisdictions. Free, no key.
+          <br><code>maps.lacity.org/lahub/rest/services/Boundaries/MapServer/13</code></div>
+      </div>
+      <div class="api-step"><span class="api-num">5</span>
+        <div><strong>CEC Building Climate Zones (ArcGIS)</strong> — Title 24 zone 1–16 spatial query against CA Energy Commission boundary layer. Soft-fails with CEC map link if unavailable. Free, no key.</div>
+      </div>
+      <div class="api-step"><span class="api-num">6</span>
+        <div><strong>LA County Assessor Parcels (ArcGIS)</strong> — APN, building sq ft, lot size, year built, units, stories via spatial query. Soft-fails with Assessor deep-link if unavailable. Free, no key.</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="foot">Sustento Internal · CAMR Pre-Screening Tool · v0.4 Beta · 2026</div>
+</div>
+
+<script>
+
+  document.getElementById('address-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') runPreScreen();
+  });
+
+  const STEP_NUMS = { geocode:'1', tract:'2', ces:'3', district:'4', climate:'5', parcel:'6' };
+
+  function setStep(id, state, value) {
+    const icon = document.getElementById('i-' + id);
+    const val  = document.getElementById('v-' + id);
+    icon.className = 'status-icon icon-' + state;
+    icon.textContent = state === 'loading' ? '↻'
+                     : state === 'done'    ? '✓'
+                     : state === 'err'     ? '✗'
+                     : state === 'skip'    ? '–'
+                     : STEP_NUMS[id] || '?';
+    if (val && value !== undefined) val.textContent = value;
+  }
+
+  // ── Main runner ────────────────────────────────────────────────────────────
+  async function runPreScreen() {
+    const address = document.getElementById('address-input').value.trim();
+    if (!address) return;
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    document.getElementById('result-panel').classList.remove('visible');
+    document.getElementById('step-status').classList.add('visible');
+    ['geocode','tract','ces','district','climate','parcel'].forEach(s => setStep(s, 'wait'));
+
+    let geo;
+    try {
+      // 1 — Geocode
+      setStep('geocode', 'loading');
+      geo = await geocode(address);
+      setStep('geocode', 'done', `${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}`);
+
+      // 2 — Census Tract
+      setStep('tract', 'loading');
+      const tract = await getCensusTract(geo.lat, geo.lon);
+      setStep('tract', 'done', tract.tractCode);
+
+      // 3 — CalEnviroScreen DAC
+      setStep('ces', 'loading');
+      const dac = await checkDAC(geo.lat, geo.lon, tract.county);
+      setStep('ces', 'done', dac.score != null
+        ? `CES ${dac.score.toFixed(1)} (${dac.percentile.toFixed(0)}th pctl)` : 'fetched');
+
+      // 4 — Council District (soft-fail)
+      setStep('district', 'loading');
+      let council = { district:null, councilMember:null, outsideLACity:true, failed:false };
+      try {
+        council = await getCouncilDistrict(geo.lat, geo.lon);
+        setStep('district', council.outsideLACity ? 'skip' : 'done',
+          council.outsideLACity ? 'Outside LA City limits' : `CD ${council.district}`);
+      } catch(e) {
+        council.failed = true;
+        setStep('district', 'err', e.message || 'lookup failed');
+      }
+
+      // 5 — Climate Zone (soft-fail)
+      setStep('climate', 'loading');
+      let climate = { zone:null, found:false };
+      try {
+        climate = await getClimateZone(geo.lat, geo.lon);
+        setStep('climate', climate.found ? 'done' : 'skip',
+          climate.found ? `Zone ${climate.zone}` : 'Not found — see CEC link');
+      } catch(e) {
+        setStep('climate', 'skip', 'API unavailable');
+      }
+
+      // 6 — Parcel / Property Data (soft-fail)
+      setStep('parcel', 'loading');
+      let parcel = { found:false };
+      try {
+        parcel = await getParcelData(geo.lat, geo.lon, address);
+        setStep('parcel', parcel.found ? 'done' : 'skip',
+          parcel.found ? (parcel.apn ? `AIN ${parcel.apn}` : 'Data retrieved') : 'Not found — see Assessor link');
+      } catch(e) {
+        setStep('parcel', 'skip', 'API unavailable');
+      }
+
+      showResult(geo, tract, dac, council, climate, parcel);
+
+    } catch(err) {
+      const failedStep = err.step || 'ces';
+      setStep(failedStep, 'err', err.message);
+      const allSteps = ['geocode','tract','ces','district','climate','parcel'];
+      allSteps.slice(allSteps.indexOf(failedStep) + 1).forEach(s => setStep(s, 'skip'));
+      showError(geo ?? null, err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── 1. Geocode via Nominatim ───────────────────────────────────────────────
+  async function geocode(address) {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=us`;
+    let res;
+    try { res = await fetch(url, { headers: { 'Accept-Language': 'en-US,en' } }); }
+    catch(e) { const err = new Error('Network error reaching Nominatim'); err.step = 'geocode'; throw err; }
+    const data = await res.json();
+    if (!data.length) {
+      const err = new Error('Address not found — try a more specific address');
+      err.step = 'geocode'; throw err;
+    }
+    return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), display: data[0].display_name };
+  }
+
+  // ── 2. Census Tract via TIGERweb ──────────────────────────────────────────
+  async function getCensusTract(lat, lon) {
+    const params = new URLSearchParams({
+      geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: 'GEOID,NAME,STATE,COUNTY,TRACT',
+      returnGeometry: 'false', f: 'json'
+    });
+    const url = `https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Current/MapServer/8/query?${params}`;
+    let res, data;
+    try { res = await fetch(url); data = await res.json(); }
+    catch(e) { const err = new Error(`TIGERweb error: ${e.message}`); err.step = 'tract'; throw err; }
+    if (data.error) { const err = new Error(`TIGERweb: ${data.error.message}`); err.step = 'tract'; throw err; }
+    if (!data.features?.length) { const err = new Error('TIGERweb: no tract found'); err.step = 'tract'; throw err; }
+    const t = data.features[0].attributes;
+    const fips = t.STATE + t.COUNTY;
+    const COUNTY_NAMES = {
+      '06037': 'Los Angeles County', '06059': 'Orange County',
+      '06071': 'San Bernardino County', '06065': 'Riverside County', '06111': 'Ventura County',
+    };
+    // tractCode is the 6-digit Census tract number (zero-padded)
+    return { geoid: t.GEOID, stateFips: t.STATE, countyFips: fips, tractCode: t.TRACT, county: COUNTY_NAMES[fips] || t.NAME || '' };
+  }
+
+  // ── 3. CalEnviroScreen 4.0 ────────────────────────────────────────────────
+  async function checkDAC(lat, lon, tractCounty) {
+    const base = 'https://services1.arcgis.com/PCHfdHz4GlDNAhBb/arcgis/rest/services/CalEnviroScreen_4_0_Results_/FeatureServer/0/query';
+    const params = new URLSearchParams({
+      geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: 'tract,TractTXT,CIscore,CIscoreP',
+      returnGeometry: 'false', f: 'json'
+    });
+    let res, data;
+    try { res = await fetch(`${base}?${params}`); data = await res.json(); }
+    catch(e) { const err = new Error(`CalEnviroScreen error: ${e.message}`); err.step = 'ces'; throw err; }
+    if (data.error) { const err = new Error(`CalEnviroScreen: ${data.error.message}`); err.step = 'ces'; throw err; }
+    if (!data.features?.length) return { isDAC:null, score:null, percentile:null, county:tractCounty||'', needsManual:true };
+    const a = data.features[0].attributes;
+    return {
+      isDAC: a.CIscoreP != null ? a.CIscoreP >= 75 : null,
+      score: a.CIscore, percentile: a.CIscoreP,
+      tractTxt: a.TractTXT || String(a.tract), county: tractCounty || ''
+    };
+  }
+
+  // ── 4. Council District via LA GeoHub ─────────────────────────────────────
+  async function getCouncilDistrict(lat, lon) {
+    const params = new URLSearchParams({
+      geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: 'District,District_Name,NAME',
+      returnGeometry: 'false', f: 'json'
+    });
+    const url = `https://maps.lacity.org/lahub/rest/services/Boundaries/MapServer/13/query?${params}`;
+    let res, data;
+    try { res = await fetch(url); data = await res.json(); }
+    catch(e) { const err = new Error(`LA GeoHub error: ${e.message}`); err.step = 'district'; throw err; }
+    if (data.error) { const err = new Error(`LA GeoHub: ${data.error.message}`); err.step = 'district'; throw err; }
+    if (!data.features?.length) return { district:null, councilMember:null, outsideLACity:true, failed:false };
+    const a = data.features[0].attributes;
+    return { district: a.District, districtName: a.District_Name || `CD ${a.District}`, councilMember: a.NAME || null, outsideLACity:false, failed:false };
+  }
+
+  // ── 5. Climate Zone — CEC Title 24 building climate zones ─────────────────
+  async function getClimateZone(lat, lon) {
+    const params = new URLSearchParams({
+      geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: 'BZone',
+      returnGeometry: 'false', f: 'json'
+    });
+    const url = 'https://services3.arcgis.com/bWPjFyq029ChCGur/arcgis/rest/services/BuildingClimateZones_CEC_2015/FeatureServer/0/query';
+    try {
+      const res  = await fetch(`${url}?${params}`, { signal: AbortSignal.timeout(8000) });
+      const data = await res.json();
+      if (data.features?.length) {
+        const zone = data.features[0].attributes.BZone;
+        if (zone != null) return { zone: String(zone).trim(), found: true };
+      }
+    } catch(e) { /* soft-fail */ }
+    return { zone:null, found:false };
+  }
+
+  // ── 6. Property Data — LA County Assessor Public Portal ──────────────────
+  async function getParcelData(lat, lon, address) {
+    try {
+      const upper = address.toUpperCase().replace(/,.*$/, '').trim();
+      const m = upper.match(/^(\d+)\s+(?:[NSEW]\s+)?(.+)/);
+      if (!m) return { found: false };
+      const searchQuery = `${m[1]} ${m[2].split(/\s+/).slice(0, 2).join(' ')}`;
+
+      const searchRes = await fetch(
+        `https://portal.assessor.lacounty.gov/api/search?search=${encodeURIComponent(searchQuery)}`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      const searchData = await searchRes.json();
+      const parcels = searchData.Parcels;
+      if (!parcels?.length) return { found: false };
+
+      const details = await Promise.all(
+        parcels.slice(0, 5).map(async p => {
+          try {
+            const r = await fetch(
+              `https://portal.assessor.lacounty.gov/api/parceldetail?ain=${p.AIN}`,
+              { signal: AbortSignal.timeout(8000) }
+            );
+            const d = await r.json();
+            return d.Parcel ?? null;
+          } catch(e) { return null; }
+        })
+      );
+
+      const valid = details.filter(Boolean).filter(p => p.Latitude && p.Longitude);
+      if (!valid.length) {
+        const fallback = details.filter(Boolean).find(p => p.SqftMain || p.YearBuilt);
+        if (!fallback) return { found: false };
+        return buildParcelResult(fallback);
+      }
+      const best = valid.reduce((acc, p) => {
+        const d = Math.hypot(p.Latitude - lat, p.Longitude - lon);
+        return d < acc.dist ? { p, dist: d } : acc;
+      }, { p: valid[0], dist: Infinity }).p;
+
+      return buildParcelResult(best);
+    } catch(e) { return { found: false }; }
+  }
+
+  function buildParcelResult(p) {
+    return {
+      found:     true,
+      apn:       p.AIN       || null,
+      sqft:      p.SqftMain  || null,
+      lotSqft:   p.SqftLot   || p.UsableSqftLot || null,
+      yearBuilt: p.YearBuilt || null,
+      units:     p.NumOfUnits != null ? p.NumOfUnits : null,
+      beds:      p.NumOfBeds  != null ? p.NumOfBeds  : null,
+      baths:     p.NumOfBaths != null ? p.NumOfBaths : null,
+      useType:   p.UseType    || null,
+      zoning:    p.ZoningPDB  ? p.ZoningPDB.trim() : null,
+    };
+  }
+
+  // ── Render result ──────────────────────────────────────────────────────────
+  function showResult(geo, tract, dac, council, climate, parcel) {
+    const panel   = document.getElementById('result-panel');
+    const card    = document.getElementById('result-card');
+    const circle  = document.getElementById('verdict-circle');
+    const heading = document.getElementById('verdict-heading');
+    const sub     = document.getElementById('verdict-sub');
+    const fallRow = document.getElementById('fallback-row');
+    const outside = document.getElementById('outside-notice');
+
+    panel.classList.add('visible');
+    card.className = 'result-card';
+    fallRow.style.display = 'none';
+    outside.classList.remove('visible');
+
+    // DAC verdict banner
+    if (dac.isDAC === true) {
+      card.classList.add('dac-yes');
+      circle.textContent  = '✓';
+      heading.textContent = 'DAC — YES (Disadvantaged Community)';
+      sub.textContent     = 'This property is in a Disadvantaged Community per SB 535 (CalEnviroScreen score in top 25%).';
+    } else if (dac.isDAC === false) {
+      card.classList.add('dac-no');
+      circle.textContent  = '✗';
+      heading.textContent = 'DAC — NO';
+      sub.textContent     = 'This census tract is not in the top 25% of CalEnviroScreen scores and does not qualify as an SB 535 DAC.';
+    } else {
+      card.classList.add('dac-err');
+      circle.textContent  = '?';
+      heading.textContent = 'DAC — Manual Check Required';
+      sub.textContent     = 'CalEnviroScreen data was not returned for this tract. Use the links below to verify manually.';
+      fallRow.style.display = 'flex';
+      fallRow.innerHTML = `⚠️ Verify manually:
+        <a href="https://calenviroscreen.oehha.ca.gov/" target="_blank">CalEnviroScreen 4.0</a> &nbsp;·&nbsp;
+        <a href="https://www.retrofit.la/" target="_blank">Retrofit.LA</a>
+        &nbsp;— Tract: <strong>${tract.tractCode || tract.geoid}</strong>`;
+    }
+
+    if (council.outsideLACity && !council.failed) outside.classList.add('visible');
+
+    const address = document.getElementById('address-input').value;
+
+    // ── Derived values ────────────────────────────────────────────────────
+    const tractSixDigit = tract.tractCode || (tract.geoid ? tract.geoid.slice(-6) : '—');
+
+    const dacVal = dac.isDAC === true ? 'YES ✓' : dac.isDAC === false ? 'NO' : '— check';
+    const dacSub = dac.percentile != null ? `CES ${dac.percentile.toFixed(1)}th percentile` : null;
+    const dacAccent = dac.isDAC === true ? 'accent-green' : dac.isDAC === false ? 'accent-red' : 'accent-orange';
+
+    const distVal = council.failed      ? '— lookup failed'
+                  : council.outsideLACity ? 'Outside LA City'
+                  : `CD ${council.district}`;
+    const distSub = (!council.failed && !council.outsideLACity && council.councilMember) ? council.councilMember : null;
+    const distAccent = (!council.outsideLACity && !council.failed) ? 'accent-blue' : '';
+
+    const climateVal = climate.found ? `Zone ${climate.zone}` : '— check CEC ↗';
+    const climateAccent = climate.found ? 'accent-teal' : '';
+
+    const sqftNum = parcel.found && parcel.sqft != null ? parseInt(parcel.sqft) : null;
+
+    // EBEWE compliance: required if ≥ 20,000 sq ft; link out to check status
+    let ebeweVal, ebeweSub, ebeweLink, ebeweAccent;
+    if (sqftNum != null) {
+      if (sqftNum >= 20000) {
+        ebeweVal    = 'Required';
+        ebeweSub    = `${sqftNum.toLocaleString()} sq ft ≥ 20,000 threshold`;
+        ebeweLink   = { href: 'https://ebewe.lacity.org/', text: 'Check compliance status ↗' };
+        ebeweAccent = 'accent-indigo';
+      } else {
+        ebeweVal    = 'Not Required';
+        ebeweSub    = `${sqftNum.toLocaleString()} sq ft < 20,000 threshold`;
+        ebeweLink   = null;
+        ebeweAccent = '';
+      }
+    } else {
+      ebeweVal    = '— check EBEWE';
+      ebeweSub    = 'Sq ft unavailable';
+      ebeweLink   = { href: 'https://ebewe.lacity.org/', text: 'Check EBEWE ↗' };
+      ebeweAccent = '';
+    }
+
+    // ── BUILD PRIORITY GRID ───────────────────────────────────────────────
+    const priorityItems = [
+      // 1. Address — full width
+      { label: 'Address', value: address, src: 'Input', spanFull: true },
+
+      // 2. Census Tract (6-digit)
+      { label: 'Census Tract', value: tractSixDigit, src: 'Census TIGERweb' },
+
+      // 3. SB 535 DAC
+      { label: 'SB 535 DAC', value: dacVal, sub: dacSub, src: 'CalEnviroScreen 4.0', accent: dacAccent },
+
+      // 4. Council District
+      { label: 'Council District', value: distVal, sub: distSub, src: 'LA GeoHub', accent: distAccent },
+
+      // 5. Climate Zone
+      { label: 'Climate Zone', value: climateVal, src: 'CEC Title 24', accent: climateAccent,
+        link: !climate.found ? { href: 'https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards/climate-zone-tool-and-maps', text: 'View CEC Climate Zone Map ↗' } : null },
+
+      // 6. Building Sq Ft
+      { label: 'Building Sq Ft',
+        value: parcel.found && parcel.sqft != null ? Number(parcel.sqft).toLocaleString() : '—',
+        src: 'LA County Assessor' },
+
+      // 7. Lot Size
+      { label: 'Lot Size (sq ft)',
+        value: parcel.found && parcel.lotSqft != null ? Number(parcel.lotSqft).toLocaleString() : '—',
+        src: 'LA County Assessor' },
+
+      // 8. Year Built
+      { label: 'Year Built',
+        value: parcel.found && parcel.yearBuilt ? String(parcel.yearBuilt) : '—',
+        src: 'LA County Assessor' },
+
+      // 9. # of Units
+      { label: '# of Units',
+        value: parcel.found && parcel.units != null ? String(parcel.units) : '—',
+        src: 'LA County Assessor' },
+
+      // 10. EBEWE Compliance
+      { label: 'EBEWE Compliance', value: ebeweVal, sub: ebeweSub, src: 'Derived / LADBS',
+        accent: ebeweAccent, link: ebeweLink },
+
+      // 11. Building ID
+      { label: 'Building ID', value: '— look up', src: 'LADBS DBS Atlas',
+        link: { href: 'https://dbs.lacity.gov/atlas', text: 'Find in DBS Atlas ↗' } },
+    ];
+
+    document.getElementById('grid-priority').innerHTML = priorityItems.map(renderPriorityItem).join('');
+
+    // ── BUILD REFERENCE GRID ─────────────────────────────────────────────
+    const refItems = [
+      { label: 'Lat / Lng',    value: `${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}`, src: 'Nominatim' },
+      { label: 'Full GEOID',   value: tract.geoid,                                    src: 'Census TIGERweb' },
+      { label: 'County',       value: dac.county || tract.county || '—',              src: 'Census / CES' },
+      { label: 'CES 4.0 Score',  value: dac.score     != null ? dac.score.toFixed(2) : '—',            src: 'CalEnviroScreen' },
+      { label: 'CES Percentile', value: dac.percentile != null ? `${dac.percentile.toFixed(1)}th` : '—', src: 'CalEnviroScreen' },
+      parcel.found && parcel.apn  ? { label: 'AIN (APN)',    value: String(parcel.apn),  src: 'Assessor' } : null,
+      parcel.found && parcel.beds  != null && parcel.beds  > 0 ? { label: '# Bedrooms',  value: String(parcel.beds),  src: 'Assessor' } : null,
+      parcel.found && parcel.baths != null && parcel.baths > 0 ? { label: '# Bathrooms', value: String(parcel.baths), src: 'Assessor' } : null,
+      parcel.found && parcel.useType ? { label: 'Use Type', value: parcel.useType, src: 'Assessor' } : null,
+      parcel.found && parcel.zoning  ? { label: 'Zoning',   value: parcel.zoning,  src: 'Assessor' } : null,
+    ].filter(Boolean);
+
+    document.getElementById('grid-ref').innerHTML = refItems.map(renderRefItem).join('');
+
+    // ── Quick links — update with address pre-fill where supported ────────
+    const enc = encodeURIComponent(address);
+    document.getElementById('ql-zimas').href = `https://zimas.lacity.org/?addr=${enc}`;
+    document.getElementById('ql-ebewe').href = `https://ebewe.lacity.org/`;
+  }
+
+  // ── Priority tile renderer ─────────────────────────────────────────────────
+  function renderPriorityItem(item) {
+    const spanClass = item.spanFull ? ' pi-span-full' : '';
+    const accentClass = item.accent ? ` ${item.accent}` : '';
+    return `<div class="pi${spanClass}${accentClass}">
+      <div class="pi-label">${item.label}</div>
+      <div class="pi-value">${item.value}</div>
+      ${item.sub  ? `<div class="pi-sub">${item.sub}</div>` : ''}
+      ${item.link ? `<a class="pi-link" href="${item.link.href}" target="_blank">${item.link.text}</a>` : ''}
+      <div class="pi-src">${item.src}</div>
+    </div>`;
+  }
+
+  // ── Reference tile renderer ────────────────────────────────────────────────
+  function renderRefItem(item) {
+    return `<div class="ref-item">
+      <div class="ri-label">${item.label}</div>
+      <div class="ri-value">${item.value}</div>
+      ${item.sub ? `<div class="ri-sub">${item.sub}</div>` : ''}
+      <div class="ri-src">${item.src}</div>
+    </div>`;
+  }
+
+  // ── Error render ───────────────────────────────────────────────────────────
+  function showError(geo, err) {
+    const panel = document.getElementById('result-panel');
+    panel.classList.add('visible');
+    document.getElementById('result-card').className = 'result-card dac-err';
+    document.getElementById('verdict-circle').textContent  = '!';
+    document.getElementById('verdict-heading').textContent = 'Error';
+    document.getElementById('verdict-sub').textContent     = err.message;
+    document.getElementById('grid-priority').innerHTML     = '';
+    document.getElementById('grid-ref').innerHTML          = '';
+    const fallRow = document.getElementById('fallback-row');
+    fallRow.style.display = 'flex';
+    fallRow.innerHTML = `Check manually:
+      <a href="https://calenviroscreen.oehha.ca.gov/" target="_blank">CalEnviroScreen 4.0</a> &nbsp;·&nbsp;
+      <a href="https://www.retrofit.la/" target="_blank">Retrofit.LA</a>`;
+  }
+
+</script>
+</body>
+</html>
